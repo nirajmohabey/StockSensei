@@ -1,0 +1,259 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: #1a1a1a;
+    background: #f5f5f0;
+}
+
+.wrap {
+    max-width: 36rem;
+    margin: 0 auto;
+    padding: 2.5rem 1.25rem;
+    min-height: 100vh;
+}
+
+h1 {
+    font-size: 1.75rem;
+    font-weight: normal;
+    text-align: center;
+    margin: 0 0 0.25rem;
+}
+
+.tagline {
+    text-align: center;
+    color: #555;
+    margin: 0 0 2rem;
+    font-size: 0.95rem;
+}
+
+.muted {
+    font-size: 0.85rem;
+    font-weight: normal;
+    color: #666;
+    margin: 1.5rem 0 0.35rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.form {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.form label {
+    font-size: 0.9rem;
+    color: #444;
+}
+
+.form input {
+    padding: 0.6rem 0.75rem;
+    font-size: 1rem;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+.form button {
+    margin-top: 0.5rem;
+    padding: 0.65rem 1rem;
+    font-size: 1rem;
+    cursor: pointer;
+    background: #333;
+    color: #fff;
+    border: none;
+    border-radius: 4px;
+}
+
+.form button:hover {
+    background: #111;
+}
+
+.back {
+    display: inline-block;
+    margin-bottom: 1.5rem;
+    color: #333;
+    text-decoration: none;
+    font-size: 0.95rem;
+}
+
+.back:hover {
+    text-decoration: underline;
+}
+
+.error-box {
+    background: #fff;
+    border: 1px solid #c00;
+    border-radius: 6px;
+    padding: 1.25rem;
+}
+
+.error-box h1 {
+    text-align: left;
+    font-size: 1.2rem;
+    color: #a00;
+}
+
+.error-box p {
+    margin: 0.75rem 0 0;
+}
+
+.symbol {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin: 0;
+}
+
+.result-hero {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid #ddd;
+}
+
+.hero-symbol {
+    margin: 0 0 0.25rem;
+    font-size: 1rem;
+    color: #555;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.result-hero .signal {
+    font-size: 3.25rem;
+    line-height: 1.1;
+    margin: 0 0 0.5rem;
+}
+
+.signal-caption {
+    margin: 0 0 1rem;
+    font-size: 0.95rem;
+    color: #444;
+    line-height: 1.4;
+}
+
+.hero-meta {
+    margin: 0.35rem 0 0;
+    font-size: 1rem;
+    color: #333;
+}
+
+.hero-label {
+    color: #666;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin-right: 0.35rem;
+}
+
+.result-section {
+    margin-bottom: 2rem;
+}
+
+.section-title {
+    font-size: 0.8rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+    color: #444;
+    margin: 0 0 0.5rem;
+    border: none;
+}
+
+.section-lead {
+    font-size: 0.92rem;
+    color: #555;
+    margin: 0 0 0.75rem;
+}
+
+.signal {
+    font-size: 2.25rem;
+    font-weight: bold;
+    margin: 0;
+    letter-spacing: 0.02em;
+}
+
+.signal-BUY {
+    color: #0d6b2c;
+}
+
+.signal-SELL {
+    color: #b00020;
+}
+
+.signal-HOLD {
+    color: #8a6d00;
+}
+
+.meta {
+    margin: 0;
+}
+
+.score {
+    font-family: ui-monospace, monospace;
+    font-size: 1.25rem;
+}
+
+.reasons {
+    margin: 0;
+    padding-left: 1.25rem;
+}
+
+.reasons li {
+    margin-bottom: 0.35rem;
+}
+
+.chart {
+    margin: 0.5rem 0 0;
+}
+
+.chart img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fff;
+}
+
+.why-intro {
+    color: #555;
+    font-size: 0.95rem;
+    margin: 0 0 0.75rem;
+}
+
+.why-bullets {
+    margin: 0 0 1.5rem;
+    padding-left: 1.25rem;
+}
+
+.why-bullets li {
+    margin-bottom: 0.35rem;
+}
+
+.why-label {
+    color: #444;
+    font-weight: bold;
+}
+
+.breakdown {
+    margin: 0;
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.35rem 1rem;
+    font-size: 0.98rem;
+}
+
+.breakdown dt {
+    margin: 0;
+    color: #555;
+    font-weight: normal;
+}
+
+.breakdown dd {
+    margin: 0;
+}

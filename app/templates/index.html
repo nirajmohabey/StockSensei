@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockSensei</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="wrap">
+        <h1>StockSensei</h1>
+        <p class="tagline">Data → analytics → decision</p>
+        <form class="form" method="post" action="{{ url_for('analyze') }}" autocomplete="off">
+            <label for="symbol">Stock symbol</label>
+            <input type="text" id="symbol" name="symbol" placeholder="e.g. AAPL" maxlength="20" required>
+            <button type="submit">Analyze</button>
+        </form>
+    </main>
+</body>
+</html>

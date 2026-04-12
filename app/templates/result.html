@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StockSensei — Result</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="wrap">
+        <a class="back" href="{{ url_for('index') }}">← New symbol</a>
+
+        {% if error %}
+        <div class="error-box" role="alert">
+            <h1>Could not complete analysis</h1>
+            <p>{{ error }}</p>
+        </div>
+        {% else %}
+        {% set sig = (result.signal or 'HOLD')|upper %}
+        {% set ex = result.explanation or {} %}
+
+        <header class="result-hero">
+            <p class="hero-symbol">{{ result.symbol }}</p>
+            <p class="signal signal-{{ sig }}">{{ sig }}</p>
+            <p class="signal-caption">This decision is based on multiple technical signals and market context.</p>
+            <p class="hero-meta"><span class="hero-label">Confidence</span> {{ result.confidence | capitalize }}</p>
+            <p class="hero-meta"><span class="hero-label">Score</span> <span class="score">{{ result.score }}</span></p>
+            {% if result.last_close is not none %}
+            <p class="hero-meta"><span class="hero-label">Last close</span> {{ "%.2f"|format(result.last_close) }}</p>
+            {% endif %}
+        </header>
+
+        <section class="result-section" aria-labelledby="sec-why">
+            <h2 id="sec-why" class="section-title">Why this decision</h2>
+            <p class="section-lead">Factors that are not “unavailable,” in plain language (aligned with the score inputs).</p>
+            <ul class="why-bullets">
+                {% if ex.get('trend') and ex.trend != 'unavailable' %}
+                <li><span class="why-label">Trend:</span> {{ ex.trend }}</li>
+                {% endif %}
+                {% if ex.get('volatility') and ex.volatility != 'unavailable' %}
+                <li><span class="why-label">Volatility:</span> {{ ex.volatility }}</li>
+                {% endif %}
+                {% if ex.get('momentum') and ex.momentum != 'unavailable' %}
+                <li><span class="why-label">Momentum:</span> {{ ex.momentum }}</li>
+                {% endif %}
+                {% if ex.get('forecast') and ex.forecast != 'unavailable' %}
+                <li><span class="why-label">Forecast:</span> {{ ex.forecast }}</li>
+                {% endif %}
+                {% if ex.get('market') and ex.market != 'unavailable' %}
+                <li><span class="why-label">Market:</span> {{ ex.market }}</li>
+                {% endif %}
+                {% if ex.get('relative_strength') and ex.relative_strength != 'unavailable' %}
+                <li><span class="why-label">Relative strength:</span> {{ ex.relative_strength }}</li>
+                {% endif %}
+            </ul>
+        </section>
+
+        <section class="result-section" aria-labelledby="sec-breakdown">
+            <h2 id="sec-breakdown" class="section-title">System breakdown</h2>
+            <dl class="breakdown">
+                <dt>Trend</dt><dd>{{ ex.get('trend', '—') }}</dd>
+                <dt>Volatility</dt><dd>{{ ex.get('volatility', '—') }}</dd>
+                <dt>Momentum</dt><dd>{{ ex.get('momentum', '—') }}</dd>
+                <dt>Forecast</dt><dd>{{ ex.get('forecast', '—') }}</dd>
+                <dt>Market</dt><dd>{{ ex.get('market', '—') }}</dd>
+                <dt>Relative strength</dt><dd>{{ ex.get('relative_strength', '—') }}</dd>
+            </dl>
+        </section>
+
+        <section class="result-section" aria-labelledby="sec-scoring">
+            <h2 id="sec-scoring" class="section-title">Scoring detail</h2>
+            <p class="section-lead">Same content as the structured factors, one line per active input (no separate narrative).</p>
+            <ul class="reasons">
+                {% for line in result.reasoning %}
+                <li>{{ line }}</li>
+                {% endfor %}
+            </ul>
+        </section>
+
+        {% if chart_url %}
+        <section class="result-section" aria-labelledby="sec-chart">
+            <h2 id="sec-chart" class="section-title">Price chart</h2>
+            <figure class="chart">
+                <img src="{{ chart_url }}" alt="Price and moving averages for {{ result.symbol }}">
+            </figure>
+        </section>
+        {% endif %}
+        {% endif %}
+    </main>
+</body>
+</html>

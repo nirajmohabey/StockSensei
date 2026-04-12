@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ipynb_checkpoints/
+*.log
+.venv/
+venv/
+env/
+
+# Generated artifacts (optional: remove if you want outputs in git)
+stocksensei/outputs/cache/*.csv
+stocksensei/outputs/forecasts/*.csv
+stocksensei/outputs/signals/*.json
+stocksensei/outputs/plots/*.png
