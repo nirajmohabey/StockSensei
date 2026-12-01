@@ -1,7 +1,6 @@
-# StockSensei — Data → Insight → Decision
+# StockSensei
 
-This system does not aim to predict stock prices precisely.  
-Instead, it combines multiple signals into an explainable decision framework.
+StockSensei compares a ticker’s trend and volatility with the broader market. It returns a rule-based signal and shows which inputs contributed to it.
 
 ## 1. Problem
 
@@ -151,7 +150,7 @@ After `python run.py --symbol MSFT`, `stocksensei/outputs/signals/MSFT.json` loo
 
 (Exact numbers and paths depend on the run and machine.)
 
-## 7. What this system demonstrates
+## 7. Signal interpretation
 
 - End-to-end **data pipeline** on **live** (as provided by yfinance) daily OHLCV and a benchmark index.
 - **Feature engineering** for time-series context: returns, moving averages, rolling volatility, momentum.
