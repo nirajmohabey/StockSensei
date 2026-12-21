@@ -22,7 +22,7 @@ def run_forecast(close: pd.Series) -> dict[str, Any]:
     Fit ARIMA on levels; return next-step prediction, direction vs last close,
     and a short horizon for optional CSV export.
     """
-    s = close.dropna().astype(float)
+    s = close.tail(512).dropna().astype(float)
     last = float(s.iloc[-1])
 
     out: dict[str, Any] = {
@@ -42,7 +42,7 @@ def run_forecast(close: pd.Series) -> dict[str, Any]:
 
     try:
         model = ARIMA(s.values, order=ARIMA_ORDER)
-        fitted = model.fit()
+        fitted = model.fit(method_kwargs={"maxiter": 50})
         fc = fitted.get_forecast(steps=FORECAST_STEPS_CSV)
         pred_mean = fc.predicted_mean
         n1 = float(pred_mean[0])
@@ -59,8 +59,8 @@ def run_forecast(close: pd.Series) -> dict[str, Any]:
         vals = np.asarray(pred_mean[:FORECAST_STEPS_CSV], dtype=float)
         out["forecast_dates"] = [d.strftime("%Y-%m-%d") for d in future_idx[: len(vals)]]
         out["forecast_values"] = vals.tolist()
-    except Exception as e:
-        logger.exception("ARIMA failed: %s", e)
+    except Exception:
+        logger.warning("ARIMA unavailable")
         out["forecast_direction"] = "flat"
 
     return out

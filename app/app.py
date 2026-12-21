@@ -1,20 +1,14 @@
-"""Minimal web UI: form → pipeline → result page (real-time, no static pre-generated decisions)."""
-
-from __future__ import annotations
+"""Browser routes for bounded on-demand analysis."""
 
 import logging
-import re
 from pathlib import Path
 
-from flask import Flask, abort, redirect, render_template, request, send_file, url_for
+from flask import Flask, render_template, request, url_for
 
-from stocksensei.config import PLOTS_DIR
-from stocksensei.pipeline.run_pipeline import run_pipeline
+from stocksensei.web import Busy, analyze, send_plot
 
 logger = logging.getLogger(__name__)
-
 _APP_DIR = Path(__file__).resolve().parent
-_SYMBOL_RE = re.compile(r"^[A-Z0-9^.\-]{1,20}$")
 
 
 def create_app() -> Flask:
@@ -23,90 +17,38 @@ def create_app() -> Flask:
         template_folder=str(_APP_DIR / "templates"),
         static_folder=str(_APP_DIR / "static"),
     )
-    app.config.setdefault("SECRET_KEY", "dev-stock-sensei-change-in-production")
+    app.config["MAX_CONTENT_LENGTH"] = 4096
 
     @app.get("/")
     def index():
         return render_template("index.html")
 
-    @app.post("/analyze")
-    def analyze():
-        raw = (request.form.get("symbol") or "").strip()
-        if not raw:
-            return (
-                render_template(
-                    "result.html",
-                    error="Please enter a stock symbol.",
-                    result=None,
-                    chart_url=None,
-                ),
-                400,
-            )
+    def error_page(message, status):
+        return render_template("result.html", error=message, result=None, chart_url=None), status
 
-        symbol = raw.upper()
-        if not _SYMBOL_RE.match(symbol):
-            return (
-                render_template(
-                    "result.html",
-                    error="Invalid symbol format. Use letters (e.g. AAPL, MSFT). Index tickers may use ^ (e.g. ^GSPC).",
-                    result=None,
-                    chart_url=None,
-                ),
-                400,
-            )
-
+    @app.post("/analyze", endpoint="analyze")
+    def analysis():
         try:
-            result = run_pipeline(symbol, use_cache=True, save_artifacts=True)
-        except ValueError as e:
-            logger.info("Validation / data error for %s: %s", symbol, e)
-            return (
-                render_template(
-                    "result.html",
-                    error=f"No usable data for “{symbol}”. Check the symbol and try again. ({e})",
-                    result=None,
-                    chart_url=None,
-                ),
-                404,
-            )
-        except Exception as e:
-            logger.exception("Pipeline failed for %s", symbol)
-            return (
-                render_template(
-                    "result.html",
-                    error=f"Something went wrong while analyzing {symbol}. Please try again. ({e})",
-                    result=None,
-                    chart_url=None,
-                ),
-                500,
-            )
+            result = analyze(request.form.get("symbol"), request.form.get("period"), request.remote_addr)
+        except ValueError:
+            return error_page("Enter a valid stock symbol and supported period.", 400)
+        except Busy:
+            page, status = error_page("Analysis busy. Retry shortly.", 429)
+            return page, status, {"Retry-After": "60"}
+        except TimeoutError:
+            return error_page("Analysis timed out. Please retry.", 504)
+        except Exception:
+            logger.error("Analysis unavailable")
+            return error_page("No usable data. Check the symbol and retry.", 503)
 
-        sym = result.get("symbol", symbol)
         chart_url = None
-        plot_path = result.get("plot_path")
-        if plot_path and Path(plot_path).is_file():
-            chart_url = url_for("chart", symbol=sym)
+        if result.get("plot_path") and Path(result["plot_path"]).is_file():
+            chart_url = url_for("chart", value=result["symbol"])
+        return render_template("result.html", error=None, result=result, chart_url=chart_url)
 
-        return render_template(
-            "result.html",
-            error=None,
-            result=result,
-            chart_url=chart_url,
-        )
-
-    @app.get("/chart/<symbol>")
-    def chart(symbol: str):
-        """Serve PNG produced by the last pipeline run for this symbol."""
-        sym = symbol.strip().upper()
-        if not _SYMBOL_RE.match(sym):
-            abort(404)
-        path = PLOTS_DIR / f"{sym}.png"
-        if not path.is_file():
-            abort(404)
-        return send_file(path, mimetype="image/png")
-
+    app.add_url_rule("/chart/<value>", "chart", send_plot)
     return app
 
 
 if __name__ == "__main__":
-    logging.basicConfig(level=logging.INFO)
-    create_app().run(debug=True, host="127.0.0.1", port=5000)
+    create_app().run(host="127.0.0.1", port=5000)

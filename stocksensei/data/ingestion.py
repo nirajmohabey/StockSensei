@@ -8,7 +8,8 @@ from pathlib import Path
 import pandas as pd
 import yfinance as yf
 
-from stocksensei.config import CACHE_DIR, DEFAULT_PERIOD, MARKET_SYMBOL
+from stocksensei.artifacts import fresh, publish
+from stocksensei.config import CACHE_DIR, DEFAULT_PERIOD, HISTORY_ROWS, MARKET_SYMBOL, history_period, ticker
 
 logger = logging.getLogger(__name__)
 
@@ -65,24 +66,26 @@ def fetch_equity(
     """
     Download equity history for `symbol`. Optionally read/write CSV under outputs/cache.
     """
-    symbol = symbol.strip().upper()
+    symbol = ticker(symbol)
+    period = history_period(period)
     _ensure_cache_dir()
     path = _cache_path(symbol, period)
 
-    if use_cache and path.exists():
-        logger.info("Loading %s from cache %s", symbol, path)
+    if use_cache and fresh(path):
+        logger.info("Loading %s from cache", symbol)
         df = pd.read_csv(path, index_col=0, parse_dates=True)
-        return _standardize(df)
+        return _standardize(df.tail(HISTORY_ROWS))
 
     logger.info("Downloading %s period=%s", symbol, period)
-    ticker = yf.Ticker(symbol)
-    df = ticker.history(period=period, interval="1d", auto_adjust=True)
+    instrument = yf.Ticker(symbol)
+    df = instrument.history(period=period, interval="1d", auto_adjust=True, timeout=8)
     if df.empty:
         raise ValueError(f"No data returned for symbol {symbol!r}")
 
-    df = _standardize(df)
+    df = _standardize(df.tail(HISTORY_ROWS))
     if use_cache:
-        df.to_csv(path, index_label="Date")
+        with publish(path) as staged:
+            df.to_csv(staged, index_label="Date")
     return df
 
 

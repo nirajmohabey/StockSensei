@@ -12,3 +12,4 @@ stocksensei/outputs/cache/*.csv
 stocksensei/outputs/forecasts/*.csv
 stocksensei/outputs/signals/*.json
 stocksensei/outputs/plots/*.png
+stocksensei/outputs/admission.sqlite*

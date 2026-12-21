@@ -203,6 +203,16 @@ Content-Type: application/json
 GET /plot/AAPL
 ```
 
+### Request and storage limits
+
+Both Flask entry points require a writable `stocksensei/outputs/` directory shared by workers on one host. SQLite coordinates up to 12 admitted requests per minute overall and four per client IP, with two active workers total and one per client or ticker. A duplicate or excess request receives HTTP 429 and a retry interval. Multiple hosts need equivalent shared limits at the gateway. Configure trusted client address handling at the deployment boundary if using a proxy.
+
+Supported periods are `3mo`, `6mo`, `1y`, `2y` and `5y`. The pipeline keeps up to 1,280 daily rows and fits ARIMA on the latest 512. HTTP requests reuse results for five minutes. Only the command line supports `--no-cache`. Market history requests use an eight-second timeout. The web worker has 45 seconds for the entire analysis, including modeling and rendering.
+
+Generated files are replaced atomically and expire after 24 hours. Each generated directory retains up to 128 files or 16 MiB, with a 1 MiB per-file ceiling. Keep unrelated files outside these directories. Monitor the application logs for busy responses, analysis timeouts, completion times and eviction counts.
+
+Run the offline tests with `python -m pytest -q` after installing pytest and the project requirements.
+
 ## 10. Limitations
 
 - **Not investment advice.** The rules are deterministic and simplified for transparency, not optimized for trading P&amp;L.

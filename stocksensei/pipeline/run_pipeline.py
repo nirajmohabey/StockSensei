@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 import pandas as pd
 
 from stocksensei.analysis.features import compute_features
+from stocksensei.artifacts import publish
 from stocksensei.analysis.forecasting import run_forecast
 from stocksensei.analysis.signals import build_signal, explanation_unavailable
 from stocksensei.config import (
@@ -25,6 +26,8 @@ from stocksensei.config import (
     OUTPUTS_ROOT,
     PLOTS_DIR,
     SIGNALS_DIR,
+    history_period,
+    ticker,
 )
 from stocksensei.data.ingestion import fetch_equity, fetch_market_index
 
@@ -71,6 +74,7 @@ def _json_sanitize(obj: Any) -> Any:
 
 
 def _save_simple_plot(symbol: str, features: pd.DataFrame) -> Path | None:
+    fig = None
     try:
         tail = features.dropna(subset=[f"ma{MA_SHORT}", f"ma{MA_LONG}"]).tail(260)
         if tail.empty:
@@ -85,12 +89,15 @@ def _save_simple_plot(symbol: str, features: pd.DataFrame) -> Path | None:
         fig.autofmt_xdate()
         path = PLOTS_DIR / f"{symbol.upper()}.png"
         fig.tight_layout()
-        fig.savefig(path, dpi=120)
-        plt.close(fig)
+        with publish(path) as staged:
+            fig.savefig(staged, dpi=120)
         return path
-    except Exception as e:
-        logger.warning("Plot failed: %s", e)
+    except Exception:
+        logger.warning("Plot unavailable")
         return None
+    finally:
+        if fig is not None:
+            plt.close(fig)
 
 
 def run_pipeline(
@@ -103,10 +110,8 @@ def run_pipeline(
     """
     End-to-end run for one symbol. Returns API-ready dict (JSON-serializable after sanitize).
     """
-    from stocksensei.config import DEFAULT_PERIOD
-
-    period = period or DEFAULT_PERIOD
-    sym = symbol.strip().upper()
+    period = history_period(period)
+    sym = ticker(symbol)
     _ensure_dirs()
 
     logger.info("Pipeline start symbol=%s period=%s", sym, period)
@@ -137,9 +142,9 @@ def run_pipeline(
         _ensure_output_schema(result)
         if save_artifacts:
             sig_path = SIGNALS_DIR / f"{sym}.json"
-            with open(sig_path, "w", encoding="utf-8") as f:
-                json.dump(_json_sanitize(result), f, indent=2)
-            logger.info("Wrote %s (insufficient history)", sig_path)
+            with publish(sig_path) as staged:
+                staged.write_text(json.dumps(_json_sanitize(result), indent=2), encoding="utf-8")
+            logger.info("Insufficient history for %s", sym)
         return _json_sanitize(result)
 
     feats_s = compute_features(stock)
@@ -156,21 +161,20 @@ def run_pipeline(
     plot_path = None
     if save_artifacts:
         sig_path = SIGNALS_DIR / f"{sym}.json"
-        with open(sig_path, "w", encoding="utf-8") as f:
-            json.dump(_json_sanitize(result), f, indent=2)
-        logger.info("Wrote %s", sig_path)
-
         dates = fc.get("forecast_dates") or []
         vals = fc.get("forecast_values") or []
         if dates and vals:
             fpath = FORECASTS_DIR / f"{sym}_forecast.csv"
-            pd.DataFrame({"Date": dates, "predicted_close": vals}).to_csv(fpath, index=False)
-            logger.info("Wrote %s", fpath)
+            with publish(fpath) as staged:
+                pd.DataFrame({"Date": dates, "predicted_close": vals}).to_csv(staged, index=False)
+            logger.info("Wrote forecast for %s", sym)
             result["forecast_csv"] = str(fpath)
 
         plot_path = _save_simple_plot(sym, feats_s)
         if plot_path:
             result["plot_path"] = str(plot_path)
+        with publish(sig_path) as staged:
+            staged.write_text(json.dumps(_json_sanitize(result), indent=2), encoding="utf-8")
 
     out = _json_sanitize(result)
     return out
