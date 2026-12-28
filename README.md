@@ -84,7 +84,8 @@ Initialization: `score = 0`; each factor sets a slot in **`explanation`**, then 
 | | Failed fit or skipped | 0 (`forecast_used`: false) |
 | **Market (^GSPC)** | Index MA20 > MA50 | +1 |
 | | MA20 < MA50 | −1 |
-| **Relative strength** | Stock cumulative return vs index over `REL_STRENGTH_DAYS` aligned bars | +1 / −1 / 0 |
+| | Equal | 0 |
+| **Relative strength** | Stock return vs index over `REL_STRENGTH_DAYS` trading days | +1 / −1 / 0 |
 
 **Final label**
 
@@ -105,8 +106,8 @@ The API and JSON artifact include **`explanation`** (per factor), **`reasoning`*
 ## 5. Market context integration
 
 - The pipeline always fetches **`^GSPC`** over the same **yfinance period** as the stock (default `2y` in `config.py`).
-- **Regime**: same MA20/MA50 logic as the stock, applied to the index.
-- **Relative strength**: cumulative return from `Close[-N]` to `Close[-1]` over **`REL_STRENGTH_DAYS`** trading rows, stock vs index, on **calendar-aligned** dates (inner join).
+- **Regime**: same MA20/MA50 logic as the stock, applied to the index. Equal averages are neutral.
+- **Relative strength**: return over **`REL_STRENGTH_DAYS`** (30) trading days, stock vs index. It needs 31 closes on dates both series have, and is unavailable with fewer. Dates missing from either series are skipped, so a gap makes the window cover more calendar time.
 
 No additional APIs, sentiment models, or alternative indices are used.
 

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from math import isclose
 from typing import Any
 
 import pandas as pd
@@ -33,7 +34,15 @@ def _confidence(score: int) -> str:
     return "low"
 
 
-def _market_bullish(spx: pd.DataFrame) -> bool | None:
+def _compare(a: float, b: float) -> int:
+    """1, -1 or 0. Rolling means and ratios of equal prices can differ in the last few digits."""
+    if isclose(a, b, rel_tol=1e-9, abs_tol=1e-12):
+        return 0
+    return 1 if a > b else -1
+
+
+def _market_trend(spx: pd.DataFrame) -> int | None:
+    """1 when the index MA20 is above MA50, -1 when below, 0 when equal."""
     if spx.empty or "Close" not in spx.columns:
         return None
     c = spx["Close"].astype(float)
@@ -42,7 +51,7 @@ def _market_bullish(spx: pd.DataFrame) -> bool | None:
     row = pd.DataFrame({"ma_s": ma_s, "ma_l": ma_l}).dropna()
     if row.empty:
         return None
-    return bool(row.iloc[-1]["ma_s"] > row.iloc[-1]["ma_l"])
+    return _compare(row.iloc[-1]["ma_s"], row.iloc[-1]["ma_l"])
 
 
 def explanation_unavailable() -> dict[str, str]:
@@ -79,8 +88,8 @@ def build_signal(
       2) Vol: low vs median -> +1 / high -> -1; extreme vol -> additional -1 (penalty in score)
       3) Momentum: positive 5d return -> +1, negative -> -1
       4) Forecast: up/down/0 only if forecast ok
-      5) Market ^GSPC MA20 vs MA50: +1 / -1
-      6) Relative strength: REL_STRENGTH_DAYS cumulative return stock vs market
+      5) Market ^GSPC MA20 vs MA50: +1 / -1, equal -> 0
+      6) Relative strength: return over REL_STRENGTH_DAYS trading days (one more close than days)
     """
     score = 0
     explanation = explanation_unavailable()
@@ -121,10 +130,11 @@ def build_signal(
     ma_s = last[f"ma{MA_SHORT}"]
     ma_l = last[f"ma{MA_LONG}"]
 
-    if ma_s > ma_l:
+    trend = _compare(ma_s, ma_l)
+    if trend > 0:
         score += 2
         explanation["trend"] = "upward (MA20 > MA50)"
-    elif ma_s < ma_l:
+    elif trend < 0:
         score -= 2
         explanation["trend"] = "downward (MA20 < MA50)"
     else:
@@ -176,13 +186,10 @@ def build_signal(
     else:
         explanation["forecast"] = "unavailable"
 
-    mb = _market_bullish(features_spx)
-    if mb is True:
-        score += 1
-        explanation["market"] = "bullish"
-    elif mb is False:
-        score -= 1
-        explanation["market"] = "bearish"
+    market = _market_trend(features_spx)
+    if market is not None:
+        score += market
+        explanation["market"] = {1: "bullish", 0: "neutral (MA20 = MA50)", -1: "bearish"}[market]
     else:
         explanation["market"] = "unavailable"
 
@@ -190,15 +197,18 @@ def build_signal(
         sc = features_stock["Close"].astype(float)
         mc = features_spx["Close"].astype(float)
         aligned = pd.concat([sc, mc], axis=1, keys=["stock", "mkt"], join="inner").dropna()
-        if len(aligned) >= REL_STRENGTH_DAYS:
-            r_stock = aligned["stock"].iloc[-1] / aligned["stock"].iloc[-REL_STRENGTH_DAYS] - 1.0
-            r_mkt = aligned["mkt"].iloc[-1] / aligned["mkt"].iloc[-REL_STRENGTH_DAYS] - 1.0
-            if r_stock > r_mkt:
+        # A return over N trading days needs N + 1 closes on dates both series have.
+        if len(aligned) > REL_STRENGTH_DAYS:
+            start = -REL_STRENGTH_DAYS - 1
+            r_stock = aligned["stock"].iloc[-1] / aligned["stock"].iloc[start] - 1.0
+            r_mkt = aligned["mkt"].iloc[-1] / aligned["mkt"].iloc[start] - 1.0
+            strength = _compare(r_stock, r_mkt)
+            if strength > 0:
                 score += 1
                 explanation["relative_strength"] = (
                     f"outperforming S&P 500 ({REL_STRENGTH_DAYS} trading days)"
                 )
-            elif r_stock < r_mkt:
+            elif strength < 0:
                 score -= 1
                 explanation["relative_strength"] = (
                     f"underperforming S&P 500 ({REL_STRENGTH_DAYS} trading days)"
