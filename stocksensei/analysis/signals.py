@@ -2,16 +2,19 @@
 
 from __future__ import annotations
 
-from math import isclose
+from math import isclose, sqrt
 from typing import Any
 
 import pandas as pd
 
 from stocksensei.config import (
+    EXTREME_VOL_ANNUAL,
+    EXTREME_VOL_MULTIPLE,
     MA_LONG,
     MA_SHORT,
     MOMENTUM_COL,
     REL_STRENGTH_DAYS,
+    TRADING_DAYS,
     VOL_WINDOW,
 )
 
@@ -151,7 +154,8 @@ def build_signal(
         else:
             score -= 1
             explanation["volatility"] = "high"
-        if med > 0 and vol_now > max(0.25, 5.0 * med):
+        annual_vol = vol_now * sqrt(TRADING_DAYS)  # vol_now is the spread of daily returns
+        if med > 0 and annual_vol > EXTREME_VOL_ANNUAL and vol_now > EXTREME_VOL_MULTIPLE * med:
             score -= 1
             vol_extreme_penalty_applied = True
             explanation["volatility"] = "elevated (uncertain)"

@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from stocksensei.analysis.features import compute_features
+from stocksensei.analysis.forecasting import run_forecast
 from stocksensei.analysis.signals import build_signal
 
 NO_FORECAST = {"ok": False}
@@ -68,3 +69,18 @@ def test_market_score(end, label, points):
     without = signal(stock, frame([100.0] * 10))
     strength = {"out": 1, "und": -1, "inl": 0}[result["explanation"]["relative_strength"][:3]]
     assert result["score"] == without["score"] + points + strength
+
+
+def test_volatility_penalty_fires_after_a_shock():
+    calm = 100 * np.cumprod(1 + np.tile([0.005, -0.005], 100))
+    shock = calm[-1] * np.cumprod(1 + np.tile([0.05, -0.05], 10))
+    result = signal(frame(np.r_[calm, shock]), frame([100.0] * 220))
+    assert result["explanation"]["volatility"] == "elevated (uncertain)"
+    # Five times the usual spread is still calm when the yearly figure stays low.
+    small = calm[-1] * np.cumprod(1 + np.tile([0.012, -0.012], 10))
+    assert signal(frame(np.r_[calm, small]), frame([100.0] * 220))["explanation"]["volatility"] == "high"
+
+
+@pytest.mark.parametrize("last,direction", [(100.0, "flat"), (101.0, "up"), (99.0, "down")])
+def test_short_history_direction(last, direction):
+    assert run_forecast(frame([100.0] * 54 + [last])["Close"])["forecast_direction"] == direction

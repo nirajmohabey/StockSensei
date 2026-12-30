@@ -20,6 +20,10 @@ MA_LONG = 50
 VOL_WINDOW = 20
 MOMENTUM_DAYS = 5
 MOMENTUM_COL = f"momentum_{MOMENTUM_DAYS}d"
+# Volatility is unusual when it is high for the year and far above the stock's own median.
+TRADING_DAYS = 252
+EXTREME_VOL_ANNUAL = 0.25
+EXTREME_VOL_MULTIPLE = 2.5
 # Trading days for relative-strength cumulative return (stock vs ^GSPC).
 REL_STRENGTH_DAYS = 30
 FORECAST_STEPS_CSV = 5
