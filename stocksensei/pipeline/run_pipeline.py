@@ -43,6 +43,11 @@ def _ensure_dirs() -> None:
         d.mkdir(parents=True, exist_ok=True)
 
 
+def _public_path(path: Path) -> str:
+    """Name a file inside the outputs folder. The API must not show where the server keeps it."""
+    return f"{path.parent.name}/{path.name}"
+
+
 def _ensure_output_schema(result: dict[str, Any]) -> None:
     """Guarantee stable JSON shape: full explanation keys, list reasoning, forecast_used bool."""
     ex = result.get("explanation")
@@ -168,11 +173,11 @@ def run_pipeline(
             with publish(fpath) as staged:
                 pd.DataFrame({"Date": dates, "predicted_close": vals}).to_csv(staged, index=False)
             logger.info("Wrote forecast for %s", sym)
-            result["forecast_csv"] = str(fpath)
+            result["forecast_csv"] = _public_path(fpath)
 
         plot_path = _save_simple_plot(sym, feats_s)
         if plot_path:
-            result["plot_path"] = str(plot_path)
+            result["plot_path"] = _public_path(plot_path)
         with publish(sig_path) as staged:
             staged.write_text(json.dumps(_json_sanitize(result), indent=2), encoding="utf-8")
 

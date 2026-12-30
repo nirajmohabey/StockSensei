@@ -5,6 +5,7 @@ from pathlib import Path
 
 from flask import Flask, render_template, request, url_for
 
+from stocksensei import config
 from stocksensei.web import Busy, analyze, send_plot
 
 logger = logging.getLogger(__name__)
@@ -42,7 +43,7 @@ def create_app() -> Flask:
             return error_page("No usable data. Check the symbol and retry.", 503)
 
         chart_url = None
-        if result.get("plot_path") and Path(result["plot_path"]).is_file():
+        if result.get("plot_path") and (config.PLOTS_DIR / Path(result["plot_path"]).name).is_file():
             chart_url = url_for("chart", value=result["symbol"])
         return render_template("result.html", error=None, result=result, chart_url=chart_url)
 

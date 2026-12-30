@@ -118,7 +118,8 @@ def test_bounded_real_model_with_fixture_prices_and_signal_reuse(monkeypatch):
     with pytest.raises(ValueError):
         pipeline.run_pipeline("AAPL", period="1y\n")
     result = pipeline.run_pipeline("AAPL", period="1y")
-    assert result["symbol"] == "AAPL" and Path(result["plot_path"]).is_file()
+    assert result["symbol"] == "AAPL" and (config.PLOTS_DIR / "AAPL.png").is_file()
+    assert result["plot_path"].endswith("/AAPL.png") and str(config.PLOTS_DIR.parent) not in json.dumps(result)
     assert json.loads((config.SIGNALS_DIR / "AAPL.json").read_text())["period"] == "1y"
 
     def unavailable(*args, **kwargs):
@@ -126,4 +127,5 @@ def test_bounded_real_model_with_fixture_prices_and_signal_reuse(monkeypatch):
 
     monkeypatch.setattr(web.subprocess, "run", unavailable)
     assert web.analyze("aapl", "1y", "a")["symbol"] == "AAPL"
-    assert ui().test_client().post("/analyze", data={"symbol": "AAPL", "period": "1y"}).status_code == 200
+    page = ui().test_client().post("/analyze", data={"symbol": "AAPL", "period": "1y"})
+    assert page.status_code == 200 and b"/chart/AAPL" in page.data

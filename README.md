@@ -32,7 +32,8 @@ stocksensei/
 ├── analysis/
 │   ├── features.py        # Returns, MAs, vol, trend, momentum
 │   ├── forecasting.py     # Single ARIMA — supporting signal only
-│   └── signals.py         # Scoring + decision + reasoning strings
+│   ├── signals.py         # Scoring + decision + reasoning strings
+│   └── backtest.py        # Walk-forward comparison with buy-and-hold
 ├── pipeline/run_pipeline.py   # One orchestrated flow + CLI
 ├── app/app.py             # Flask JSON API: /health, /analyze, /plot/<symbol>
 └── outputs/               # forecasts/, signals/, plots/, cache/
@@ -75,7 +76,7 @@ Initialization: `score = 0`; each factor sets a slot in **`explanation`**, then 
 | | Equal | 0 |
 | **Volatility** | Current rolling vol ≤ historical median (same series) | +1 |
 | | Current rolling vol > median | −1 |
-| | Additionally: extremely elevated vs own median (see code) | −1 |
+| | Additionally: above 25% a year and above 2.5 times its own median | −1 |
 | **Momentum** | Positive `MOMENTUM_DAYS` return | +1 |
 | | Negative | −1 |
 | **Forecast** | Model next step above last close (`forecast_ok`) | +1 |
@@ -93,7 +94,7 @@ Initialization: `score = 0`; each factor sets a slot in **`explanation`**, then 
 - `score ≤ −3` → **SELL**
 - Else → **HOLD**
 
-**Confidence** (from `|score|` only — no post-hoc adjustment)
+**Confidence** (from `|score|` only. It is the size of the score, not a measured success rate)
 
 - `≥ 4` → high  
 - `≥ 2` → medium  
@@ -144,14 +145,24 @@ After `python run.py --symbol MSFT`, `stocksensei/outputs/signals/MSFT.json` loo
   "period": "2y",
   "forecast_model": "ARIMA",
   "forecast_ok": true,
-  "forecast_csv": ".../outputs/forecasts/MSFT_forecast.csv",
-  "plot_path": ".../outputs/plots/MSFT.png"
+  "forecast_csv": "forecasts/MSFT_forecast.csv",
+  "plot_path": "plots/MSFT.png"
 }
 ```
 
-(Exact numbers and paths depend on the run and machine.)
+(Exact numbers depend on the run. File names are relative to `stocksensei/outputs/`.)
 
-## 7. Signal interpretation
+## 7. Check the signal before you trust it
+
+The points in the score were set by hand. Compare them with buy-and-hold on the stock you care about:
+
+```bash
+python -m stocksensei.analysis.backtest --symbol AAPL --period 5y
+```
+
+Each day's decision uses only the prices known at that close and earns the next day's return, minus a cost for each trade. The report gives total return, Sharpe ratio and largest loss for both, and what happened in the 5 days after each BUY, HOLD and SELL. Add `--no-forecast` for a quick run without the daily ARIMA fit.
+
+## 8. Signal interpretation
 
 - End-to-end **data pipeline** on **live** (as provided by yfinance) daily OHLCV and a benchmark index.
 - **Feature engineering** for time-series context: returns, moving averages, rolling volatility, momentum.
@@ -160,7 +171,7 @@ After `python run.py --symbol MSFT`, `stocksensei/outputs/signals/MSFT.json` loo
 - **Explainable outputs**: structured `explanation` per factor, with `reasoning` lines generated only from those values (plus `forecast_used` for audit).
 - **Guardrails**: minimum history check, safe handling of missing vol / failed forecast fit, and an explicit **score** penalty when rolling volatility is extremely elevated vs its own history.
 
-## 8. Failure cases
+## 9. Failure cases
 
 - **Sideways or choppy markets**: MA crossovers and median-volatility rules flip frequently; labels can oscillate.
 - **Shocks and gaps**: sudden moves are not modeled separately; ARIMA and rolling stats react only through observed prices.
@@ -168,7 +179,7 @@ After `python run.py --symbol MSFT`, `stocksensei/outputs/signals/MSFT.json` loo
 - **No fundamentals or news**: earnings, filings, and macro events are out of scope.
 - **Data vendor risk**: delayed, corrected, or missing bars from yfinance can distort features and the decision for that run.
 
-## 9. How to run
+## 10. How to run
 
 **Install** (Python 3.10+ recommended):
 
@@ -214,7 +225,7 @@ Generated files are replaced atomically and expire after 24 hours. Each generate
 
 Run the offline tests with `python -m pytest -q` after installing pytest and the project requirements.
 
-## 10. Limitations
+## 11. Limitations
 
 - **Not investment advice.** The rules are deterministic and simplified for transparency, not optimized for trading P&amp;L.
 - **yfinance** is unofficial; data can be delayed, revised, or temporarily unavailable.

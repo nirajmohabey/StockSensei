@@ -24,6 +24,7 @@
             <p class="signal signal-{{ sig }}">{{ sig }}</p>
             <p class="signal-caption">This decision is based on multiple technical signals and market context.</p>
             <p class="hero-meta"><span class="hero-label">Confidence</span> {{ result.confidence | capitalize }}</p>
+            <p class="signal-caption">Confidence is the size of the score. It is not a measured success rate.</p>
             <p class="hero-meta"><span class="hero-label">Score</span> <span class="score">{{ result.score }}</span></p>
             {% if result.last_close is not none %}
             <p class="hero-meta"><span class="hero-label">Last close</span> {{ "%.2f"|format(result.last_close) }}</p>

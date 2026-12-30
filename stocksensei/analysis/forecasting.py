@@ -37,7 +37,8 @@ def run_forecast(close: pd.Series) -> dict[str, Any]:
 
     if len(s) < MIN_POINTS:
         logger.warning("Insufficient history for ARIMA (%s rows); using naive flat forecast", len(s))
-        out["forecast_direction"] = "up" if last >= float(s.iloc[-2]) else "down" if len(s) > 1 else "flat"
+        previous = float(s.iloc[-2]) if len(s) > 1 else last
+        out["forecast_direction"] = "up" if last > previous else "down" if last < previous else "flat"
         return out
 
     try:
